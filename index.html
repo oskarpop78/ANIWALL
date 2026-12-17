@@ -63,8 +63,8 @@
   <div class="controls">
     <input type="text" id="searchInput" placeholder="Поиск по названию...">
     <button class="filter-btn active" data-category="all">Все</button>
-    <button class="filter-btn" data-category="anime">Аниме Арт</button>
-    <button class="filter-btn" data-category="neko">Неко</button>
+    <button class="filter-btn" data-category="anime">Аниме Обои</button>
+    <button class="filter-btn" data-category="art">Аниме Арт</button>
     <button class="filter-btn" data-category="custom">Мои обои</button>
   </div>
 </header>
@@ -72,7 +72,7 @@
 <main class="gallery" id="gallery"></main>
 
 <div class="load-more-wrap">
-  <button class="load-more-btn" id="loadMoreBtn">Загрузить ещё 30 обоев</button>
+  <button class="load-more-btn" id="loadMoreBtn">Загрузить ещё обоев</button>
 </div>
 
 <script>
@@ -83,79 +83,70 @@
   const filterBtns = document.querySelectorAll('.filter-btn');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
   let currentCategory = 'all';
-  let counter = 1;
+  let afterWall = '';
+  let afterArt = '';
 
   async function fetchAnimeBatch() {
     loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = 'Загрузка свежих артов...';
+    loadMoreBtn.textContent = 'Загрузка обоев...';
 
     try {
-      const [resAnime, resNeko] = await Promise.all([
-        fetch('https://waifu.pics', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ exclude: [] })
-        }),
-        fetch('https://waifu.pics', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ exclude: [] })
-        })
+      const [resWall, resArt] = await Promise.all([
+        fetch(`https://reddit.com{afterWall}`),
+        fetch(`https://reddit.com{afterArt}`)
       ]);
 
-      const dataAnime = await resAnime.json();
-      const dataNeko = await resNeko.json();
+      const dataWall = await resWall.json();
+      const dataArt = await resArt.json();
 
-      dataAnime.files.slice(0, 15).forEach(url => {
-        wallpapers.push({
-          title: `Аниме Арт #${counter++}`,
-          category: ['anime'],
-          url: url
-        });
+      afterWall = dataWall.data.after || '';
+      afterArt = dataArt.data.after || '';
+
+      dataWall.data.children.forEach(post => {
+        const p = post.data;
+        if (!p.over_18 && p.url && (p.url.endsWith('.jpg') || p.url.endsWith('.png') || p.url.endsWith('.jpeg'))) {
+          wallpapers.push({
+            title: p.title.slice(0, 50),
+            category: ['anime'],
+            url: p.url
+          });
+        }
       });
 
-      dataNeko.files.slice(0, 15).forEach(url => {
-        wallpapers.push({
-          title: `Неко Арт #${counter++}`,
-          category: ['anime', 'neko'],
-          url: url
-        });
+      dataArt.data.children.forEach(post => {
+        const p = post.data;
+        if (!p.over_18 && p.url && (p.url.endsWith('.jpg') || p.url.endsWith('.png') || p.url.endsWith('.jpeg'))) {
+          wallpapers.push({
+            title: p.title.slice(0, 50),
+            category: ['art'],
+            url: p.url
+          });
+        }
       });
 
       renderWallpapers();
     } catch (err) {
-      // Запасной сервер nekos.best (работает по GET-запросу с разрешенным CORS)
+      // Резервный источник: Safebooru (не блокируется в РФ)
       try {
-        const [fb1, fb2] = await Promise.all([
-          fetch('https://nekos.best'),
-          fetch('https://nekos.best')
-        ]);
-        const d1 = await fb1.json();
-        const d2 = await fb2.json();
+        const page = Math.floor(Math.random() * 50);
+        const sbRes = await fetch(`https://safebooru.org{page}&tags=scenery`);
+        const sbData = await sbRes.json();
 
-        d1.results.forEach(item => {
+        sbData.forEach(item => {
+          const imgUrl = `https://safebooru.org{item.directory}/${item.image}`;
           wallpapers.push({
-            title: `Аниме Арт #${counter++}`,
-            category: ['anime'],
-            url: item.url
+            title: `Аниме Пейзаж #${item.id}`,
+            category: ['anime', 'art'],
+            url: imgUrl
           });
         });
-
-        d2.results.forEach(item => {
-          wallpapers.push({
-            title: `Неко Арт #${counter++}`,
-            category: ['anime', 'neko'],
-            url: item.url
-          });
-        });
-
         renderWallpapers();
       } catch (e) {
-        alert('Серверы картинок временно недоступны без VPN. Попробуй включить VPN или залить сайт на GitHub Pages.');
+        alert('Не удалось загрузить новые обои. Попробуй обновить страницу.');
       }
     } finally {
       loadMoreBtn.disabled = false;
-      loadMoreBtn.textContent = 'Загрузить ещё 30 обоев';
+      loadMoreBtn.textContent = 'Загрузить ещё обоев';
     }
   }
 
