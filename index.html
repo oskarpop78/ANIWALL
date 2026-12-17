@@ -82,32 +82,11 @@
 </div>
 
 <script>
-  // Легендарные моменты s1mple (замени ссылки url на свои загруженные файлы, например 's1mple-cache.jpg')
   const s1mpleWallpapers = [
     {
-      title: "s1mple — Падающий AWP на Cache (ESL One Cologne 2016)",
-      category: ["s1mple", "pc"],
-      url: "https://unsplash.com"
-    },
-    {
-      title: "s1mple — Клатч 1v5 против Renegades (Mirage)",
-      category: ["s1mple", "pc"],
-      url: "https://unsplash.com"
-    },
-    {
-      title: "s1mple — Чемпион PGL Major Stockholm 2021 (NAVI)",
-      category: ["s1mple", "pc"],
-      url: "https://unsplash.com"
-    },
-    {
-      title: "s1mple — Легендарный взгляд на Dust 2 (4K)",
-      category: ["s1mple", "pc"],
-      url: "https://unsplash.com"
-    },
-    {
-      title: "s1mple — Невероятный ноускоп AWP (Арт на телефон)",
+      title: "s1mple — Легендарное граффити на Cache",
       category: ["s1mple", "phone"],
-      url: "https://unsplash.com"
+      url: "s1mple_cache.jpg"
     }
   ];
 
@@ -180,7 +159,6 @@
     const q = searchInput.value.toLowerCase();
     gallery.innerHTML = '';
 
-    // Скрываем кнопку подгрузки аниме, если открыт раздел s1mple
     loadMoreWrap.style.display = currentCategory === 's1mple' ? 'none' : 'block';
 
     const filtered = wallpapers.filter(item => {
