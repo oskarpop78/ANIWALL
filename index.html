@@ -53,6 +53,7 @@
     }
     .load-more-btn:hover { opacity: 0.9; transform: scale(1.02); }
     .load-more-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status-msg { text-align: center; color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
   </style>
 </head>
 <body>
@@ -65,10 +66,10 @@
     <button class="filter-btn active" data-category="all">Все</button>
     <button class="filter-btn" data-category="anime">Аниме Обои</button>
     <button class="filter-btn" data-category="art">Аниме Арт</button>
-    <button class="filter-btn" data-category="custom">Мои обои</button>
   </div>
 </header>
 
+<div class="status-msg" id="statusMsg"></div>
 <main class="gallery" id="gallery"></main>
 
 <div class="load-more-wrap">
@@ -77,73 +78,53 @@
 
 <script>
   let wallpapers = [];
+  let page = 1;
 
   const gallery = document.getElementById('gallery');
   const searchInput = document.getElementById('searchInput');
   const filterBtns = document.querySelectorAll('.filter-btn');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
+  const statusMsg = document.getElementById('statusMsg');
   let currentCategory = 'all';
-  let afterWall = '';
-  let afterArt = '';
 
-  async function fetchAnimeBatch() {
+  async function fetchWallpapers() {
     loadMoreBtn.disabled = true;
     loadMoreBtn.textContent = 'Загрузка обоев...';
+    statusMsg.textContent = '';
 
     try {
-      const [resWall, resArt] = await Promise.all([
-        fetch(`https://reddit.com{afterWall}`),
-        fetch(`https://reddit.com{afterArt}`)
-      ]);
+      // Источник 1: Nekosia API (отдает чистые SFW аниме-обои и арты с разрешенным CORS)
+      const res = await fetch('https://nekosia.cat');
+      const data = await res.json();
 
-      const dataWall = await resWall.json();
-      const dataArt = await resArt.json();
-
-      afterWall = dataWall.data.after || '';
-      afterArt = dataArt.data.after || '';
-
-      dataWall.data.children.forEach(post => {
-        const p = post.data;
-        if (!p.over_18 && p.url && (p.url.endsWith('.jpg') || p.url.endsWith('.png') || p.url.endsWith('.jpeg'))) {
+      if (data && data.images) {
+        data.images.forEach(item => {
           wallpapers.push({
-            title: p.title.slice(0, 50),
+            title: item.anime && item.anime.title ? item.anime.title : `Аниме Обои #${item.id}`,
             category: ['anime'],
-            url: p.url
-          });
-        }
-      });
-
-      dataArt.data.children.forEach(post => {
-        const p = post.data;
-        if (!p.over_18 && p.url && (p.url.endsWith('.jpg') || p.url.endsWith('.png') || p.url.endsWith('.jpeg'))) {
-          wallpapers.push({
-            title: p.title.slice(0, 50),
-            category: ['art'],
-            url: p.url
-          });
-        }
-      });
-
-      renderWallpapers();
-    } catch (err) {
-      // Резервный источник: Safebooru (не блокируется в РФ)
-      try {
-        const page = Math.floor(Math.random() * 50);
-        const sbRes = await fetch(`https://safebooru.org{page}&tags=scenery`);
-        const sbData = await sbRes.json();
-
-        sbData.forEach(item => {
-          const imgUrl = `https://safebooru.org{item.directory}/${item.image}`;
-          wallpapers.push({
-            title: `Аниме Пейзаж #${item.id}`,
-            category: ['anime', 'art'],
-            url: imgUrl
+            thumb: item.image.compressed.url,
+            url: item.image.original.url
           });
         });
-        renderWallpapers();
-      } catch (e) {
-        alert('Не удалось загрузить новые обои. Попробуй обновить страницу.');
       }
+
+      // Источник 2: Yande.re (безопасный рейтинг rating:s, работает напрямую по JSON)
+      const resY = await fetch(`https://yande.re{page}&tags=rating:safe`);
+      const dataY = await resY.json();
+
+      dataY.forEach(item => {
+        wallpapers.push({
+          title: `Аниме Арт ${item.width}x${item.height}`,
+          category: item.width >= item.height ? ['anime'] : ['art'],
+          thumb: item.preview_url,
+          url: item.file_url
+        });
+      });
+
+      page++;
+      renderWallpapers();
+    } catch (err) {
+      statusMsg.textContent = 'Часть серверов отвечает медленно, нажми кнопку ниже ещё раз.';
     } finally {
       loadMoreBtn.disabled = false;
       loadMoreBtn.textContent = 'Загрузить ещё обоев';
@@ -164,7 +145,7 @@
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
-        <img src="${item.url}" alt="${item.title}" loading="lazy">
+        <img src="${item.thumb || item.url}" alt="${item.title}" loading="lazy">
         <div class="card-body">
           <div>
             <div class="card-title">${item.title}</div>
@@ -187,9 +168,9 @@
   });
 
   searchInput.addEventListener('input', renderWallpapers);
-  loadMoreBtn.addEventListener('click', fetchAnimeBatch);
+  loadMoreBtn.addEventListener('click', fetchWallpapers);
 
-  fetchAnimeBatch();
+  fetchWallpapers();
 </script>
 
 </body>
