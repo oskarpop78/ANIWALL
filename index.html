@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AniWall v3 — Аниме Обои</title>
+  <title>AniWall 4K — Аниме Обои</title>
   <style>
     :root {
       --bg: #0d0f14;
@@ -30,20 +30,20 @@
     .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #fff; }
     .gallery {
       max-width: 1200px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px;
     }
     .card {
       background: var(--card); border-radius: 14px; overflow: hidden;
       display: flex; flex-direction: column; transition: transform 0.2s;
     }
     .card:hover { transform: translateY(-4px); }
-    .card img { width: 100%; height: 240px; object-fit: cover; display: block; background: #1e2330; }
+    .card img { width: 100%; height: 220px; object-fit: cover; display: block; background: #1e2330; }
     .card-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; justify-content: space-between; }
     .card-title { font-weight: 700; font-size: 1rem; }
     .card-tags { font-size: 0.85rem; color: var(--muted); }
     .download-btn {
       display: block; text-align: center; background: var(--accent); color: #fff;
-      text-decoration: none; padding: 10px; border-radius: 8px; font-weight: 600; transition: 0.2s; cursor: pointer; border: none; width: 100%;
+      text-decoration: none; padding: 10px; border-radius: 8px; font-weight: 600; transition: 0.2s;
     }
     .download-btn:hover { background: var(--accent-hover); }
     .load-more-wrap { text-align: center; margin: 40px 0 20px; }
@@ -59,12 +59,12 @@
 
 <header>
   <h1>AniWall 4K</h1>
-  <p style="color: var(--muted);">Коллекция аниме-артов и обоев</p>
+  <p style="color: var(--muted);">Коллекция аниме-артов и обоев для ПК и телефона</p>
   <div class="controls">
-    <input type="text" id="searchInput" placeholder="Поиск по названию...">
+    <input type="text" id="searchInput" placeholder="Поиск по названию аниме...">
     <button class="filter-btn active" data-category="all">Все</button>
-    <button class="filter-btn" data-category="anime">Аниме Обои</button>
-    <button class="filter-btn" data-category="art">Аниме Арт</button>
+    <button class="filter-btn" data-category="pc">На ПК (Широкие)</button>
+    <button class="filter-btn" data-category="phone">На телефон</button>
   </div>
 </header>
 
@@ -88,55 +88,63 @@
     loadMoreBtn.disabled = true;
     loadMoreBtn.textContent = 'Загрузка...';
 
-    const host1 = 'https://nekosia.cat';
-    const path1 = '/api/v1/images/random?count=20';
-
-    const host2 = 'https://konachan.net';
-    const path2 = '/post.json?limit=20&tags=rating:safe&page=' + page;
+    const query = `
+      query ($page: Int) {
+        Page(page: $page, perPage: 25) {
+          media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) {
+            title { romaji english }
+            bannerImage
+            coverImage { extraLarge }
+          }
+        }
+      }
+    `;
 
     try {
-      const r1 = await fetch(host1 + path1);
-      const d1 = await r1.json();
-      if (d1 && d1.images) {
-        d1.images.forEach(item => {
-          wallpapers.push({
-            title: (item.anime && item.anime.title) ? item.anime.title : 'Аниме Обои #' + item.id,
-            category: ['anime'],
-            thumb: item.image.compressed.url,
-            url: item.image.original.url
-          });
-        });
-      }
-    } catch (e) {}
+      const response = await fetch('https://anilist.co', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ query, variables: { page } })
+      });
 
-    try {
-      const r2 = await fetch(host2 + path2);
-      const d2 = await r2.json();
-      if (Array.isArray(d2)) {
-        d2.forEach(item => {
-          wallpapers.push({
-            title: 'Аниме Арт ' + item.width + 'x' + item.height,
-            category: item.width >= item.height ? ['anime'] : ['art'],
-            thumb: item.preview_url,
-            url: item.file_url
-          });
-        });
-      }
-    } catch (e) {}
+      const result = await response.json();
+      const list = result.data.Page.media;
 
-    page++;
-    renderWallpapers();
-    loadMoreBtn.disabled = false;
-    loadMoreBtn.textContent = 'Загрузить ещё обоев';
+      list.forEach(anime => {
+        const name = anime.title.english || anime.title.romaji || 'Аниме Арт';
+        if (anime.bannerImage) {
+          wallpapers.push({
+            title: name + ' (Широкие)',
+            category: ['pc'],
+            url: anime.bannerImage
+          });
+        }
+        if (anime.coverImage && anime.coverImage.extraLarge) {
+          wallpapers.push({
+            title: name + ' (Арт)',
+            category: ['phone'],
+            url: anime.coverImage.extraLarge
+          });
+        }
+      });
+
+      page++;
+      renderWallpapers();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = 'Загрузить ещё обоев';
+    }
   }
 
   function renderWallpapers() {
-    const query = searchInput.value.toLowerCase();
+    const q = searchInput.value.toLowerCase();
     gallery.innerHTML = '';
 
     const filtered = wallpapers.filter(item => {
       const matchesCat = currentCategory === 'all' || item.category.includes(currentCategory);
-      const matchesSearch = item.title.toLowerCase().includes(query);
+      const matchesSearch = item.title.toLowerCase().includes(q);
       return matchesCat && matchesSearch;
     });
 
@@ -144,7 +152,7 @@
       const card = document.createElement('div');
       card.className = 'card';
       card.innerHTML = `
-        <img src="${item.thumb || item.url}" alt="${item.title}" loading="lazy">
+        <img src="${item.url}" alt="${item.title}" loading="lazy">
         <div class="card-body">
           <div>
             <div class="card-title">${item.title}</div>
