@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AniWall 4K — Аниме Обои</title>
+  <title>AniWall 4K — Обои Аниме и CS (s1mple)</title>
   <style>
     :root {
       --bg: #0d0f14;
       --card: #161a23;
       --accent: #8b5cf6;
       --accent-hover: #7c3aed;
+      --cs-accent: #f59e0b;
       --text: #f3f4f6;
       --muted: #9ca3af;
     }
@@ -28,6 +29,9 @@
       background: var(--card); color: var(--muted); font-weight: 600; transition: 0.2s;
     }
     .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #fff; }
+    .filter-btn[data-category="s1mple"].active, .filter-btn[data-category="s1mple"]:hover {
+      background: var(--cs-accent); color: #000;
+    }
     .gallery {
       max-width: 1200px; margin: 0 auto;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px;
@@ -46,6 +50,8 @@
       text-decoration: none; padding: 10px; border-radius: 8px; font-weight: 600; transition: 0.2s;
     }
     .download-btn:hover { background: var(--accent-hover); }
+    .card.s1mple-card .download-btn { background: var(--cs-accent); color: #000; }
+    .card.s1mple-card .download-btn:hover { background: #d97706; }
     .load-more-wrap { text-align: center; margin: 40px 0 20px; }
     .load-more-btn {
       padding: 14px 32px; font-size: 1.05rem; font-weight: 700; border: none; border-radius: 12px;
@@ -59,29 +65,60 @@
 
 <header>
   <h1>AniWall 4K</h1>
-  <p style="color: var(--muted);">Коллекция аниме-артов и обоев для ПК и телефона</p>
+  <p style="color: var(--muted);">Обои Аниме и Легендарные моменты CS (s1mple)</p>
   <div class="controls">
-    <input type="text" id="searchInput" placeholder="Поиск по названию аниме...">
+    <input type="text" id="searchInput" placeholder="Поиск обоев...">
     <button class="filter-btn active" data-category="all">Все</button>
     <button class="filter-btn" data-category="pc">На ПК (Широкие)</button>
     <button class="filter-btn" data-category="phone">На телефон</button>
+    <button class="filter-btn" data-category="s1mple">🔥 s1mple (CS)</button>
   </div>
 </header>
 
 <main class="gallery" id="gallery"></main>
 
-<div class="load-more-wrap">
-  <button class="load-more-btn" id="loadMoreBtn">Загрузить ещё обоев</button>
+<div class="load-more-wrap" id="loadMoreWrap">
+  <button class="load-more-btn" id="loadMoreBtn">Загрузить ещё аниме-обоев</button>
 </div>
 
 <script>
-  let wallpapers = [];
+  // Легендарные моменты s1mple (замени ссылки url на свои загруженные файлы, например 's1mple-cache.jpg')
+  const s1mpleWallpapers = [
+    {
+      title: "s1mple — Падающий AWP на Cache (ESL One Cologne 2016)",
+      category: ["s1mple", "pc"],
+      url: "https://unsplash.com"
+    },
+    {
+      title: "s1mple — Клатч 1v5 против Renegades (Mirage)",
+      category: ["s1mple", "pc"],
+      url: "https://unsplash.com"
+    },
+    {
+      title: "s1mple — Чемпион PGL Major Stockholm 2021 (NAVI)",
+      category: ["s1mple", "pc"],
+      url: "https://unsplash.com"
+    },
+    {
+      title: "s1mple — Легендарный взгляд на Dust 2 (4K)",
+      category: ["s1mple", "pc"],
+      url: "https://unsplash.com"
+    },
+    {
+      title: "s1mple — Невероятный ноускоп AWP (Арт на телефон)",
+      category: ["s1mple", "phone"],
+      url: "https://unsplash.com"
+    }
+  ];
+
+  let wallpapers = [...s1mpleWallpapers];
   let page = 1;
 
   const gallery = document.getElementById('gallery');
   const searchInput = document.getElementById('searchInput');
   const filterBtns = document.querySelectorAll('.filter-btn');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
+  const loadMoreWrap = document.getElementById('loadMoreWrap');
   let currentCategory = 'all';
 
   async function loadMore() {
@@ -102,8 +139,7 @@
 
     try {
       const apiUrl = 'https://graphql.' + 'anilist.co';
-const response = await fetch(apiUrl, {
-
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify({ query, variables: { page } })
@@ -136,13 +172,16 @@ const response = await fetch(apiUrl, {
       console.error(e);
     } finally {
       loadMoreBtn.disabled = false;
-      loadMoreBtn.textContent = 'Загрузить ещё обоев';
+      loadMoreBtn.textContent = 'Загрузить ещё аниме-обоев';
     }
   }
 
   function renderWallpapers() {
     const q = searchInput.value.toLowerCase();
     gallery.innerHTML = '';
+
+    // Скрываем кнопку подгрузки аниме, если открыт раздел s1mple
+    loadMoreWrap.style.display = currentCategory === 's1mple' ? 'none' : 'block';
 
     const filtered = wallpapers.filter(item => {
       const matchesCat = currentCategory === 'all' || item.category.includes(currentCategory);
@@ -151,10 +190,11 @@ const response = await fetch(apiUrl, {
     });
 
     filtered.forEach(item => {
+      const isS1mple = item.category.includes('s1mple');
       const card = document.createElement('div');
-      card.className = 'card';
+      card.className = 'card' + (isS1mple ? ' s1mple-card' : '');
       card.innerHTML = `
-        <img src="${item.url}" alt="${item.title}" loading="lazy">
+        <img src="${item.url}" alt="${item.title}" loading="lazy" onerror="this.closest('.card').style.display='none'">
         <div class="card-body">
           <div>
             <div class="card-title">${item.title}</div>
@@ -179,6 +219,7 @@ const response = await fetch(apiUrl, {
   searchInput.addEventListener('input', renderWallpapers);
   loadMoreBtn.addEventListener('click', loadMore);
 
+  renderWallpapers();
   loadMore();
 </script>
 
