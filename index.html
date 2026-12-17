@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AniWall — Бесконечные Аниме Обои</title>
+  <title>AniWall v3 — Аниме Обои</title>
   <style>
     :root {
       --bg: #0d0f14;
@@ -53,14 +53,13 @@
     }
     .load-more-btn:hover { opacity: 0.9; transform: scale(1.02); }
     .load-more-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status-msg { text-align: center; color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
   </style>
 </head>
 <body>
 
 <header>
   <h1>AniWall 4K</h1>
-  <p style="color: var(--muted);">Огромная коллекция аниме-артов и обоев</p>
+  <p style="color: var(--muted);">Коллекция аниме-артов и обоев</p>
   <div class="controls">
     <input type="text" id="searchInput" placeholder="Поиск по названию...">
     <button class="filter-btn active" data-category="all">Все</button>
@@ -69,7 +68,6 @@
   </div>
 </header>
 
-<div class="status-msg" id="statusMsg"></div>
 <main class="gallery" id="gallery"></main>
 
 <div class="load-more-wrap">
@@ -84,51 +82,52 @@
   const searchInput = document.getElementById('searchInput');
   const filterBtns = document.querySelectorAll('.filter-btn');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
-  const statusMsg = document.getElementById('statusMsg');
   let currentCategory = 'all';
 
-  async function fetchWallpapers() {
+  async function loadMore() {
     loadMoreBtn.disabled = true;
-    loadMoreBtn.textContent = 'Загрузка обоев...';
-    statusMsg.textContent = '';
+    loadMoreBtn.textContent = 'Загрузка...';
+
+    const host1 = 'https://nekosia.cat';
+    const path1 = '/api/v1/images/random?count=20';
+
+    const host2 = 'https://konachan.net';
+    const path2 = '/post.json?limit=20&tags=rating:safe&page=' + page;
 
     try {
-      // Источник 1: Nekosia API (отдает чистые SFW аниме-обои и арты с разрешенным CORS)
-      const res = await fetch('https://nekosia.cat');
-      const data = await res.json();
-
-      if (data && data.images) {
-        data.images.forEach(item => {
+      const r1 = await fetch(host1 + path1);
+      const d1 = await r1.json();
+      if (d1 && d1.images) {
+        d1.images.forEach(item => {
           wallpapers.push({
-            title: item.anime && item.anime.title ? item.anime.title : `Аниме Обои #${item.id}`,
+            title: (item.anime && item.anime.title) ? item.anime.title : 'Аниме Обои #' + item.id,
             category: ['anime'],
             thumb: item.image.compressed.url,
             url: item.image.original.url
           });
         });
       }
+    } catch (e) {}
 
-      // Источник 2: Yande.re (безопасный рейтинг rating:s, работает напрямую по JSON)
-      const resY = await fetch(`https://yande.re{page}&tags=rating:safe`);
-      const dataY = await resY.json();
-
-      dataY.forEach(item => {
-        wallpapers.push({
-          title: `Аниме Арт ${item.width}x${item.height}`,
-          category: item.width >= item.height ? ['anime'] : ['art'],
-          thumb: item.preview_url,
-          url: item.file_url
+    try {
+      const r2 = await fetch(host2 + path2);
+      const d2 = await r2.json();
+      if (Array.isArray(d2)) {
+        d2.forEach(item => {
+          wallpapers.push({
+            title: 'Аниме Арт ' + item.width + 'x' + item.height,
+            category: item.width >= item.height ? ['anime'] : ['art'],
+            thumb: item.preview_url,
+            url: item.file_url
+          });
         });
-      });
+      }
+    } catch (e) {}
 
-      page++;
-      renderWallpapers();
-    } catch (err) {
-      statusMsg.textContent = 'Часть серверов отвечает медленно, нажми кнопку ниже ещё раз.';
-    } finally {
-      loadMoreBtn.disabled = false;
-      loadMoreBtn.textContent = 'Загрузить ещё обоев';
-    }
+    page++;
+    renderWallpapers();
+    loadMoreBtn.disabled = false;
+    loadMoreBtn.textContent = 'Загрузить ещё обоев';
   }
 
   function renderWallpapers() {
@@ -168,9 +167,9 @@
   });
 
   searchInput.addEventListener('input', renderWallpapers);
-  loadMoreBtn.addEventListener('click', fetchWallpapers);
+  loadMoreBtn.addEventListener('click', loadMore);
 
-  fetchWallpapers();
+  loadMore();
 </script>
 
 </body>
