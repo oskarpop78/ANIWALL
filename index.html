@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AniWall — Бесконечные Аниме Обои</title>
+  <style>
+    :root {
+      --bg: #0d0f14;
+      --card: #161a23;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; }
+    header { max-width: 1200px; margin: 0 auto 30px; text-align: center; }
+    h1 { font-size: 2.2rem; margin-bottom: 10px; background: linear-gradient(90deg, #a78bfa, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 20px; }
+    input[type="text"] {
+      padding: 10px 16px; border-radius: 10px; border: 1px solid #2d3343;
+      background: var(--card); color: var(--text); width: 260px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    .filter-btn {
+      padding: 10px 16px; border-radius: 10px; border: none; cursor: pointer;
+      background: var(--card); color: var(--muted); font-weight: 600; transition: 0.2s;
+    }
+    .filter-btn.active, .filter-btn:hover { background: var(--accent); color: #fff; }
+    .gallery {
+      max-width: 1200px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px;
+    }
+    .card {
+      background: var(--card); border-radius: 14px; overflow: hidden;
+      display: flex; flex-direction: column; transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-4px); }
+    .card img { width: 100%; height: 240px; object-fit: cover; display: block; background: #1e2330; }
+    .card-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; justify-content: space-between; }
+    .card-title { font-weight: 700; font-size: 1rem; }
+    .card-tags { font-size: 0.85rem; color: var(--muted); }
+    .download-btn {
+      display: block; text-align: center; background: var(--accent); color: #fff;
+      text-decoration: none; padding: 10px; border-radius: 8px; font-weight: 600; transition: 0.2s; cursor: pointer; border: none; width: 100%;
+    }
+    .download-btn:hover { background: var(--accent-hover); }
+    .load-more-wrap { text-align: center; margin: 40px 0 20px; }
+    .load-more-btn {
+      padding: 14px 32px; font-size: 1.05rem; font-weight: 700; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, #8b5cf6, #3b82f6); color: #fff; cursor: pointer; transition: 0.2s;
+    }
+    .load-more-btn:hover { opacity: 0.9; transform: scale(1.02); }
+    .load-more-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>AniWall 4K</h1>
+  <p style="color: var(--muted);">Огромная коллекция аниме-артов и обоев</p>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Поиск по названию...">
+    <button class="filter-btn active" data-category="all">Все</button>
+    <button class="filter-btn" data-category="anime">Аниме Арт</button>
+    <button class="filter-btn" data-category="neko">Неко</button>
+    <button class="filter-btn" data-category="custom">Мои обои</button>
+  </div>
+</header>
+
+<main class="gallery" id="gallery"></main>
+
+<div class="load-more-wrap">
+  <button class="load-more-btn" id="loadMoreBtn">Загрузить ещё 30 обоев</button>
+</div>
+
+<script>
+  let wallpapers = [];
+
+  const gallery = document.getElementById('gallery');
+  const searchInput = document.getElementById('searchInput');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const loadMoreBtn = document.getElementById('loadMoreBtn');
+  let currentCategory = 'all';
+  let counter = 1;
+
+  async function fetchAnimeBatch() {
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = 'Загрузка свежих артов...';
+
+    try {
+      const [resAnime, resNeko] = await Promise.all([
+        fetch('https://waifu.pics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ exclude: [] })
+        }),
+        fetch('https://waifu.pics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ exclude: [] })
+        })
+      ]);
+
+      const dataAnime = await resAnime.json();
+      const dataNeko = await resNeko.json();
+
+      dataAnime.files.slice(0, 15).forEach(url => {
+        wallpapers.push({
+          title: `Аниме Арт #${counter++}`,
+          category: ['anime'],
+          url: url
+        });
+      });
+
+      dataNeko.files.slice(0, 15).forEach(url => {
+        wallpapers.push({
+          title: `Неко Арт #${counter++}`,
+          category: ['anime', 'neko'],
+          url: url
+        });
+      });
+
+      renderWallpapers();
+    } catch (err) {
+      // Запасной сервер nekos.best (работает по GET-запросу с разрешенным CORS)
+      try {
+        const [fb1, fb2] = await Promise.all([
+          fetch('https://nekos.best'),
+          fetch('https://nekos.best')
+        ]);
+        const d1 = await fb1.json();
+        const d2 = await fb2.json();
+
+        d1.results.forEach(item => {
+          wallpapers.push({
+            title: `Аниме Арт #${counter++}`,
+            category: ['anime'],
+            url: item.url
+          });
+        });
+
+        d2.results.forEach(item => {
+          wallpapers.push({
+            title: `Неко Арт #${counter++}`,
+            category: ['anime', 'neko'],
+            url: item.url
+          });
+        });
+
+        renderWallpapers();
+      } catch (e) {
+        alert('Серверы картинок временно недоступны без VPN. Попробуй включить VPN или залить сайт на GitHub Pages.');
+      }
+    } finally {
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = 'Загрузить ещё 30 обоев';
+    }
+  }
+
+  function renderWallpapers() {
+    const query = searchInput.value.toLowerCase();
+    gallery.innerHTML = '';
+
+    const filtered = wallpapers.filter(item => {
+      const matchesCat = currentCategory === 'all' || item.category.includes(currentCategory);
+      const matchesSearch = item.title.toLowerCase().includes(query);
+      return matchesCat && matchesSearch;
+    });
+
+    filtered.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${item.url}" alt="${item.title}" loading="lazy">
+        <div class="card-body">
+          <div>
+            <div class="card-title">${item.title}</div>
+            <div class="card-tags">#${item.category.join(' #')}</div>
+          </div>
+          <a href="${item.url}" target="_blank" rel="noopener" class="download-btn">Открыть оригинал / Скачать</a>
+        </div>
+      `;
+      gallery.appendChild(card);
+    });
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentCategory = btn.dataset.category;
+      renderWallpapers();
+    });
+  });
+
+  searchInput.addEventListener('input', renderWallpapers);
+  loadMoreBtn.addEventListener('click', fetchAnimeBatch);
+
+  fetchAnimeBatch();
+</script>
+
+</body>
+</html>
