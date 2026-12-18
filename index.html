@@ -70,7 +70,7 @@
     const sf = sq ? ', search: $s' : '';
     const query = `query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false${sf}){title{romaji english}bannerImage coverImage{extraLarge}}}}`;
     try {
-      const url = ['https:/', 'graphql.anilist.co'].join('/');
+      const url = window.location.protocol + '//graphql.' + 'anilist.co';
       const res = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query, variables: { p: page, s: sq || undefined } })
