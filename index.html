@@ -11,6 +11,7 @@
       --accent: #8b5cf6;
       --accent-hover: #7c3aed;
       --cs-accent: #f59e0b;
+      --fav-accent: #ef4444;
       --text: #f3f4f6;
       --muted: #9ca3af;
     }
@@ -18,10 +19,10 @@
     body { background: var(--bg); color: var(--text); padding: 20px; }
     header { max-width: 1200px; margin: 0 auto 30px; text-align: center; }
     h1 { font-size: 2.2rem; margin-bottom: 10px; background: linear-gradient(90deg, #a78bfa, #38bdf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 20px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
     input[type="text"] {
       padding: 10px 16px; border-radius: 10px; border: 1px solid #2d3343;
-      background: var(--card); color: var(--text); width: 260px; outline: none;
+      background: var(--card); color: var(--text); width: 280px; outline: none;
     }
     input[type="text"]:focus { border-color: var(--accent); }
     .filter-btn {
@@ -32,16 +33,31 @@
     .filter-btn[data-category="s1mple"].active, .filter-btn[data-category="s1mple"]:hover {
       background: var(--cs-accent); color: #000;
     }
+    .filter-btn[data-category="fav"].active, .filter-btn[data-category="fav"]:hover {
+      background: var(--fav-accent); color: #fff;
+    }
     .gallery {
       max-width: 1200px; margin: 0 auto;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 20px;
     }
     .card {
-      background: var(--card); border-radius: 14px; overflow: hidden;
+      background: var(--card); border-radius: 14px; overflow: hidden; position: relative;
       display: flex; flex-direction: column; transition: transform 0.2s;
     }
     .card:hover { transform: translateY(-4px); }
-    .card img { width: 100%; height: 220px; object-fit: cover; display: block; background: #1e2330; }
+    .card img {
+      width: 100%; height: 220px; object-fit: cover; display: block;
+      background: #1e2330; cursor: zoom-in; transition: opacity 0.2s;
+    }
+    .card img:hover { opacity: 0.9; }
+    .fav-btn {
+      position: absolute; top: 10px; right: 10px; width: 36px; height: 36px;
+      border-radius: 50%; border: none; background: rgba(13, 15, 20, 0.75);
+      color: #fff; font-size: 1.1rem; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: 0.2s; backdrop-filter: blur(4px);
+    }
+    .fav-btn:hover { transform: scale(1.1); }
+    .fav-btn.liked { background: var(--fav-accent); }
     .card-body { padding: 15px; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; justify-content: space-between; }
     .card-title { font-weight: 700; font-size: 1rem; }
     .card-tags { font-size: 0.85rem; color: var(--muted); }
@@ -59,6 +75,26 @@
     }
     .load-more-btn:hover { opacity: 0.9; transform: scale(1.02); }
     .load-more-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .empty-msg { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 0; font-size: 1.1rem; }
+
+    .lightbox {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9);
+      z-index: 1000; align-items: center; justify-content: center; flex-direction: column;
+      padding: 20px; backdrop-filter: blur(6px);
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 92vw; max-height: 80vh; border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.8); object-fit: contain;
+    }
+    .lightbox-bar {
+      margin-top: 16px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; justify-content: center;
+    }
+    .lightbox-title { font-weight: 700; font-size: 1.05rem; }
+    .close-lightbox {
+      position: absolute; top: 20px; right: 25px; font-size: 2rem; color: #fff;
+      background: none; border: none; cursor: pointer; line-height: 1;
+    }
   </style>
 </head>
 <body>
@@ -67,11 +103,12 @@
   <h1>AniWall 4K</h1>
   <p style="color: var(--muted);">Обои Аниме и Легендарные моменты CS (s1mple)</p>
   <div class="controls">
-    <input type="text" id="searchInput" placeholder="Поиск обоев...">
+    <input type="text" id="searchInput" placeholder="Поиск (нажми Enter для поиска в базе)...">
     <button class="filter-btn active" data-category="all">Все</button>
     <button class="filter-btn" data-category="pc">На ПК (Широкие)</button>
     <button class="filter-btn" data-category="phone">На телефон</button>
     <button class="filter-btn" data-category="s1mple">🔥 s1mple (CS)</button>
+    <button class="filter-btn" data-category="fav">❤️ Избранное</button>
   </div>
 </header>
 
@@ -79,6 +116,15 @@
 
 <div class="load-more-wrap" id="loadMoreWrap">
   <button class="load-more-btn" id="loadMoreBtn">Загрузить ещё аниме-обоев</button>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <button class="close-lightbox" id="closeLightbox">&times;</button>
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-bar">
+    <span class="lightbox-title" id="lightboxTitle"></span>
+    <a id="lightboxDownload" href="" target="_blank" rel="noopener" class="download-btn" style="padding: 8px 20px;">Скачать оригинал</a>
+  </div>
 </div>
 
 <script>
@@ -91,23 +137,66 @@
   ];
 
   let wallpapers = [...s1mpleWallpapers];
+  let favorites = JSON.parse(localStorage.getItem('aniwall_favs') || '[]');
   let page = 1;
+  let searchQuery = '';
 
   const gallery = document.getElementById('gallery');
   const searchInput = document.getElementById('searchInput');
   const filterBtns = document.querySelectorAll('.filter-btn');
   const loadMoreBtn = document.getElementById('loadMoreBtn');
   const loadMoreWrap = document.getElementById('loadMoreWrap');
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxTitle = document.getElementById('lightboxTitle');
+  const lightboxDownload = document.getElementById('lightboxDownload');
+  const closeLightbox = document.getElementById('closeLightbox');
+
   let currentCategory = 'all';
 
-  async function loadMore() {
+  function toggleFavorite(item, btnElement) {
+    const existsIndex = favorites.findIndex(f => f.url === item.url);
+    if (existsIndex > -1) {
+      favorites.splice(existsIndex, 1);
+      btnElement.classList.remove('liked');
+      btnElement.textContent = '🤍';
+    } else {
+      favorites.push(item);
+      btnElement.classList.add('liked');
+      btnElement.textContent = '❤️';
+    }
+    localStorage.setItem('aniwall_favs', JSON.stringify(favorites));
+    if (currentCategory === 'fav') renderWallpapers();
+  }
+
+  function openLightbox(item) {
+    lightboxImg.src = item.url;
+    lightboxTitle.textContent = item.title;
+    lightboxDownload.href = item.url;
+    lightbox.classList.add('open');
+  }
+
+  closeLightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+  lightbox.addEventListener('click', (e) => {
+    if (e.target === lightbox) lightbox.classList.remove('open');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') lightbox.classList.remove('open');
+  });
+
+  async function loadMore(reset = false) {
+    if (reset) {
+      page = 1;
+      wallpapers = [...s1mpleWallpapers];
+    }
     loadMoreBtn.disabled = true;
     loadMoreBtn.textContent = 'Загрузка...';
 
+    const searchFilter = searchQuery ? ', search: $search' : '';
     const query = `
-      query ($page: Int) {
+      query ($page: Int, $search: String) {
         Page(page: $page, perPage: 25) {
-          media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) {
+          media(type: ANIME, sort: POPULARITY_DESC, isAdult: false${searchFilter}) {
             title { romaji english }
             bannerImage
             coverImage { extraLarge }
@@ -118,10 +207,13 @@
 
     try {
       const apiUrl = 'https://graphql.' + 'anilist.co';
+      const variables = { page };
+      if (searchQuery) variables.search = searchQuery;
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ query, variables: { page } })
+        body: JSON.stringify({ query, variables })
       });
 
       const result = await response.json();
@@ -159,47 +251,3 @@
     const q = searchInput.value.toLowerCase();
     gallery.innerHTML = '';
 
-    loadMoreWrap.style.display = currentCategory === 's1mple' ? 'none' : 'block';
-
-    const filtered = wallpapers.filter(item => {
-      const matchesCat = currentCategory === 'all' || item.category.includes(currentCategory);
-      const matchesSearch = item.title.toLowerCase().includes(q);
-      return matchesCat && matchesSearch;
-    });
-
-    filtered.forEach(item => {
-      const isS1mple = item.category.includes('s1mple');
-      const card = document.createElement('div');
-      card.className = 'card' + (isS1mple ? ' s1mple-card' : '');
-      card.innerHTML = `
-        <img src="${item.url}" alt="${item.title}" loading="lazy" onerror="this.closest('.card').style.display='none'">
-        <div class="card-body">
-          <div>
-            <div class="card-title">${item.title}</div>
-            <div class="card-tags">#${item.category.join(' #')}</div>
-          </div>
-          <a href="${item.url}" target="_blank" rel="noopener" class="download-btn">Открыть оригинал / Скачать</a>
-        </div>
-      `;
-      gallery.appendChild(card);
-    });
-  }
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentCategory = btn.dataset.category;
-      renderWallpapers();
-    });
-  });
-
-  searchInput.addEventListener('input', renderWallpapers);
-  loadMoreBtn.addEventListener('click', loadMore);
-
-  renderWallpapers();
-  loadMore();
-</script>
-
-</body>
-</html>
