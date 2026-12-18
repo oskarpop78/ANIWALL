@@ -41,7 +41,7 @@
   <h1>AniWall 4K</h1>
   <p style="color: var(--mut);">Обои Аниме и Легендарные моменты CS (s1mple)</p>
   <div class="controls">
-    <input type="text" id="q" placeholder="Поиск (Enter — искать в базе)...">
+    <input type="text" id="q" placeholder="Поиск по названию...">
     <button class="btn active" data-cat="all">Все</button>
     <button class="btn" data-cat="pc">На ПК</button>
     <button class="btn" data-cat="phone">На телефон</button>
@@ -58,22 +58,21 @@
 </div>
 <script>
   const base = [{ title: "s1mple — Легендарное граффити на Cache", cat: ["s1mple", "phone"], url: "s1mple_cache.jpg" }];
-  let items = [...base], favs = JSON.parse(localStorage.getItem('aw_favs') || '[]'), page = 1, cat = 'all', sq = '';
+  let items = [...base], favs = JSON.parse(localStorage.getItem('aw_favs') || '[]'), page = 1, cat = 'all';
   const gal = document.getElementById('gal'), inp = document.getElementById('q'), mBtn = document.getElementById('mBtn'), mWrap = document.getElementById('mWrap'), lb = document.getElementById('lb');
 
   document.getElementById('xBtn').onclick = () => lb.classList.remove('open');
   lb.onclick = e => { if (e.target === lb) lb.classList.remove('open'); };
 
-  async function load(reset = false) {
-    if (reset) { page = 1; items = [...base]; }
+  async function load() {
     mBtn.disabled = true; mBtn.textContent = 'Загрузка...';
-    const sf = sq ? ', search: $s' : '';
-    const query = `query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false${sf}){title{romaji english}bannerImage coverImage{extraLarge}}}}`;
+    const query = `query ($page: Int) { Page(page: $page, perPage: 25) { media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } bannerImage coverImage { extraLarge } } } }`;
     try {
-      const url = window.location.protocol + '//graphql.' + 'anilist.co';
-      const res = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, variables: { p: page, s: sq || undefined } })
+      const target = 'https:' + '//graphql.' + 'anilist.co';
+      const res = await fetch(target, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ query: query, variables: { page: page } })
       });
       const data = await res.json();
       data.data.Page.media.forEach(a => {
@@ -114,8 +113,7 @@
     b.classList.add('active'); cat = b.dataset.cat; render();
   });
   inp.oninput = render;
-  inp.onkeydown = e => { if (e.key === 'Enter') { sq = inp.value.trim(); load(true); } };
-  mBtn.onclick = () => load(false);
+  mBtn.onclick = load;
   render(); load();
 </script>
 </body>
