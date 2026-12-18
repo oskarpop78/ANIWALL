@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AniWall 4K — Готово!</title>
+  <title>AniWall 4K — Финал</title>
   <style>
     :root { --bg: #0d0f14; --card: #161a23; --acc: #8b5cf6; --cs: #f59e0b; --fav: #ef4444; --txt: #f3f4f6; --mut: #9ca3af; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
@@ -71,14 +71,16 @@
   async function load(reset) {
     if (reset) { page = 1; items = base.slice(); }
     mBtn.disabled = true; mBtn.textContent = 'Загрузка...';
-    const sf = sq ? ', search: $s' : '';
-    const query = `query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false${sf}){title{romaji english}bannerImage coverImage{extraLarge}}}}`;
+    const query = sq
+      ? 'query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false,search:$s){title{romaji english}bannerImage coverImage{extraLarge}}}}'
+      : 'query($p:Int){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false){title{romaji english}bannerImage coverImage{extraLarge}}}}';
+    const vars = sq ? { p: page, s: sq } : { p: page };
     try {
-      const api = '//' + ['graphql', 'anilist', 'co'].join('.');
+      const api = 'https://' + ['graphql', 'anilist', 'co'].join('.');
       const res = await fetch(api, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: query, variables: { p: page, s: sq || undefined } })
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ query: query, variables: vars })
       });
       const data = await res.json();
       data.data.Page.media.forEach(function(a) {
@@ -87,7 +89,7 @@
         if (a.coverImage && a.coverImage.extraLarge) items.push({ title: n + ' (Арт)', cat: new Array('phone'), url: a.coverImage.extraLarge });
       });
       page++; render();
-    } catch (e) {}
+    } catch (e) { console.error(e); }
     mBtn.disabled = false; mBtn.textContent = 'Загрузить ещё обоев';
   }
 
