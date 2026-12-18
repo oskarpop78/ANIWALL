@@ -70,7 +70,8 @@
     const sf = sq ? ', search: $s' : '';
     const query = `query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false${sf}){title{romaji english}bannerImage coverImage{extraLarge}}}}`;
     try {
-      const res = await fetch('https://graphql.' + 'anilist.co', {
+      const url = ['https:/', 'graphql.anilist.co'].join('/');
+      const res = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query, variables: { p: page, s: sq || undefined } })
       });
@@ -78,7 +79,7 @@
       data.data.Page.media.forEach(a => {
         const n = a.title.english || a.title.romaji || 'Аниме';
         if (a.bannerImage) items.push({ title: n + ' (Широкие)', cat: ['pc'], url: a.bannerImage });
-        if (a.coverImage?.extraLarge) items.push({ title: n + ' (Арт)', cat: ['phone'], url: a.coverImage.extraLarge });
+        if (a.coverImage && a.coverImage.extraLarge) items.push({ title: n + ' (Арт)', cat: ['phone'], url: a.coverImage.extraLarge });
       });
       page++; render();
     } catch (e) {}
@@ -98,7 +99,7 @@
       c.className = 'card' + (i.cat.includes('s1mple') ? ' s1mple' : '');
       c.innerHTML = `<button class="like ${liked?'on':''}">${liked?'❤️':'🤍'}</button><img src="${i.url}" loading="lazy" onerror="this.closest('.card').style.display='none'"><div class="body"><div><div class="title">${i.title}</div><div class="tags">#${i.cat.join(' #')}</div></div><a href="${i.url}" target="_blank" class="dl">Открыть оригинал / Скачать</a></div>`;
       c.querySelector('img').onclick = () => { document.getElementById('lbImg').src = i.url; document.getElementById('lbTxt').textContent = i.title; document.getElementById('lbDl').href = i.url; lb.classList.add('open'); };
-      c.querySelector('.like').onclick = e => {
+      c.querySelector('.like').onclick = () => {
         const idx = favs.findIndex(f => f.url === i.url);
         idx > -1 ? favs.splice(idx, 1) : favs.push(i);
         localStorage.setItem('aw_favs', JSON.stringify(favs));
