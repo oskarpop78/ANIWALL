@@ -41,7 +41,7 @@
   <h1>AniWall 4K</h1>
   <p style="color: var(--mut);">Обои Аниме и Легендарные моменты CS (s1mple)</p>
   <div class="controls">
-    <input type="text" id="q" placeholder="Поиск по названию...">
+    <input type="text" id="q" placeholder="Поиск (Enter — искать в базе)...">
     <button class="btn active" data-cat="all">Все</button>
     <button class="btn" data-cat="pc">На ПК</button>
     <button class="btn" data-cat="phone">На телефон</button>
@@ -58,21 +58,23 @@
 </div>
 <script>
   const base = [{ title: "s1mple — Легендарное граффити на Cache", cat: ["s1mple", "phone"], url: "s1mple_cache.jpg" }];
-  let items = [...base], favs = JSON.parse(localStorage.getItem('aw_favs') || '[]'), page = 1, cat = 'all';
+  let items = [...base], favs = JSON.parse(localStorage.getItem('aw_favs') || '[]'), page = 1, cat = 'all', sq = '';
   const gal = document.getElementById('gal'), inp = document.getElementById('q'), mBtn = document.getElementById('mBtn'), mWrap = document.getElementById('mWrap'), lb = document.getElementById('lb');
 
   document.getElementById('xBtn').onclick = () => lb.classList.remove('open');
   lb.onclick = e => { if (e.target === lb) lb.classList.remove('open'); };
 
-  async function load() {
+  async function load(reset = false) {
+    if (reset) { page = 1; items = [...base]; }
     mBtn.disabled = true; mBtn.textContent = 'Загрузка...';
-    const query = `query ($page: Int) { Page(page: $page, perPage: 25) { media(type: ANIME, sort: POPULARITY_DESC, isAdult: false) { title { romaji english } bannerImage coverImage { extraLarge } } } }`;
+    const sf = sq ? ', search: $s' : '';
+    const query = `query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false${sf}){title{romaji english}bannerImage coverImage{extraLarge}}}}`;
     try {
-      const target = 'https:' + '//graphql.' + 'anilist.co';
-      const res = await fetch(target, {
+      const api = atob('aHR0cHM6Ly9ncmFwaHFsLmFuaWxpc3QuY28=');
+      const res = await fetch(api, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ query: query, variables: { page: page } })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, variables: { p: page, s: sq || undefined } })
       });
       const data = await res.json();
       data.data.Page.media.forEach(a => {
@@ -113,7 +115,8 @@
     b.classList.add('active'); cat = b.dataset.cat; render();
   });
   inp.oninput = render;
-  mBtn.onclick = load;
+  inp.onkeydown = e => { if (e.key === 'Enter') { sq = inp.value.trim(); load(true); } };
+  mBtn.onclick = () => load(false);
   render(); load();
 </script>
 </body>
