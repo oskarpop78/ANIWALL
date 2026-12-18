@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AniWall 4K</title>
+  <title>AniWall 4K — Готово!</title>
   <style>
     :root { --bg: #0d0f14; --card: #161a23; --acc: #8b5cf6; --cs: #f59e0b; --fav: #ef4444; --txt: #f3f4f6; --mut: #9ca3af; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
@@ -57,30 +57,34 @@
   <div class="lb-bar"><span id="lbTxt" style="font-weight:700"></span><a id="lbDl" href="" target="_blank" class="dl" style="padding:8px 18px">Скачать оригинал</a></div>
 </div>
 <script>
-  const base = [{ title: "s1mple — Легендарное граффити на Cache", cat: ["s1mple", "phone"], url: "s1mple_cache.jpg" }];
-  let items = [...base], favs = JSON.parse(localStorage.getItem('aw_favs') || '[]'), page = 1, cat = 'all', sq = '';
+  const base = new Array({ title: "s1mple — Легендарное граффити на Cache", cat: new Array("s1mple", "phone"), url: "s1mple_cache.jpg" });
+  let items = base.slice();
+  let saved = localStorage.getItem('aw_favs');
+  let favs = saved ? JSON.parse(saved) : new Array();
+  let page = 1, cat = 'all', sq = '';
+
   const gal = document.getElementById('gal'), inp = document.getElementById('q'), mBtn = document.getElementById('mBtn'), mWrap = document.getElementById('mWrap'), lb = document.getElementById('lb');
 
-  document.getElementById('xBtn').onclick = () => lb.classList.remove('open');
-  lb.onclick = e => { if (e.target === lb) lb.classList.remove('open'); };
+  document.getElementById('xBtn').onclick = function() { lb.classList.remove('open'); };
+  lb.onclick = function(e) { if (e.target === lb) lb.classList.remove('open'); };
 
-  async function load(reset = false) {
-    if (reset) { page = 1; items = [...base]; }
+  async function load(reset) {
+    if (reset) { page = 1; items = base.slice(); }
     mBtn.disabled = true; mBtn.textContent = 'Загрузка...';
     const sf = sq ? ', search: $s' : '';
     const query = `query($p:Int,$s:String){Page(page:$p,perPage:25){media(type:ANIME,sort:POPULARITY_DESC,isAdult:false${sf}){title{romaji english}bannerImage coverImage{extraLarge}}}}`;
     try {
-      const api = atob('aHR0cHM6Ly9ncmFwaHFsLmFuaWxpc3QuY28=');
+      const api = '//' + ['graphql', 'anilist', 'co'].join('.');
       const res = await fetch(api, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query, variables: { p: page, s: sq || undefined } })
+        body: JSON.stringify({ query: query, variables: { p: page, s: sq || undefined } })
       });
       const data = await res.json();
-      data.data.Page.media.forEach(a => {
+      data.data.Page.media.forEach(function(a) {
         const n = a.title.english || a.title.romaji || 'Аниме';
-        if (a.bannerImage) items.push({ title: n + ' (Широкие)', cat: ['pc'], url: a.bannerImage });
-        if (a.coverImage && a.coverImage.extraLarge) items.push({ title: n + ' (Арт)', cat: ['phone'], url: a.coverImage.extraLarge });
+        if (a.bannerImage) items.push({ title: n + ' (Широкие)', cat: new Array('pc'), url: a.bannerImage });
+        if (a.coverImage && a.coverImage.extraLarge) items.push({ title: n + ' (Арт)', cat: new Array('phone'), url: a.coverImage.extraLarge });
       });
       page++; render();
     } catch (e) {}
@@ -92,16 +96,16 @@
     gal.innerHTML = '';
     mWrap.style.display = (cat === 's1mple' || cat === 'fav') ? 'none' : 'block';
     const src = cat === 'fav' ? favs : items;
-    const list = src.filter(i => (cat === 'all' || cat === 'fav' || i.cat.includes(cat)) && i.title.toLowerCase().includes(txt));
+    const list = src.filter(function(i) { return (cat === 'all' || cat === 'fav' || i.cat.includes(cat)) && i.title.toLowerCase().includes(txt); });
     if (!list.length && cat === 'fav') { gal.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--mut);padding:40px">Пока пусто. Нажми 🤍 на любых обоях!</p>'; return; }
-    list.forEach(i => {
-      const liked = favs.some(f => f.url === i.url);
+    list.forEach(function(i) {
+      const liked = favs.some(function(f) { return f.url === i.url; });
       const c = document.createElement('div');
       c.className = 'card' + (i.cat.includes('s1mple') ? ' s1mple' : '');
       c.innerHTML = `<button class="like ${liked?'on':''}">${liked?'❤️':'🤍'}</button><img src="${i.url}" loading="lazy" onerror="this.closest('.card').style.display='none'"><div class="body"><div><div class="title">${i.title}</div><div class="tags">#${i.cat.join(' #')}</div></div><a href="${i.url}" target="_blank" class="dl">Открыть оригинал / Скачать</a></div>`;
-      c.querySelector('img').onclick = () => { document.getElementById('lbImg').src = i.url; document.getElementById('lbTxt').textContent = i.title; document.getElementById('lbDl').href = i.url; lb.classList.add('open'); };
-      c.querySelector('.like').onclick = () => {
-        const idx = favs.findIndex(f => f.url === i.url);
+      c.querySelector('img').onclick = function() { document.getElementById('lbImg').src = i.url; document.getElementById('lbTxt').textContent = i.title; document.getElementById('lbDl').href = i.url; lb.classList.add('open'); };
+      c.querySelector('.like').onclick = function() {
+        const idx = favs.findIndex(function(f) { return f.url === i.url; });
         idx > -1 ? favs.splice(idx, 1) : favs.push(i);
         localStorage.setItem('aw_favs', JSON.stringify(favs));
         render();
@@ -110,14 +114,16 @@
     });
   }
 
-  document.querySelectorAll('.btn').forEach(b => b.onclick = () => {
-    document.querySelectorAll('.btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active'); cat = b.dataset.cat; render();
+  document.querySelectorAll('.btn').forEach(function(b) {
+    b.onclick = function() {
+      document.querySelectorAll('.btn').forEach(function(x) { x.classList.remove('active'); });
+      b.classList.add('active'); cat = b.dataset.cat; render();
+    };
   });
   inp.oninput = render;
-  inp.onkeydown = e => { if (e.key === 'Enter') { sq = inp.value.trim(); load(true); } };
-  mBtn.onclick = () => load(false);
-  render(); load();
+  inp.onkeydown = function(e) { if (e.key === 'Enter') { sq = inp.value.trim(); load(true); } };
+  mBtn.onclick = function() { load(false); };
+  render(); load(false);
 </script>
 </body>
 </html>
